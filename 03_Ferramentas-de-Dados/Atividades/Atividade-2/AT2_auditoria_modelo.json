@@ -1,0 +1,55 @@
+{
+  "ra": "",
+  "nome": "",
+  "caracterizacao": {
+    "linhas_brutas": null,
+    "linhas_sem_duplicatas": null,
+    "colunas": null,
+    "periodo_inicio": "",
+    "periodo_fim": "",
+    "unidade_de_analise": "",
+    "diferencas_base_aula": ["", "", ""]
+  },
+  "diagnostico": {
+    "duplicatas": null,
+    "ausentes_por_coluna": {},
+    "coordenadas_formato_invalido": null,
+    "coordenadas_fora_do_brasil": null,
+    "horario_invalido": null,
+    "veiculos_invalido": null,
+    "feridos_inconsistente": null,
+    "pessoas_inconsistente": null,
+    "classificacao_mortos_inconsistente": null,
+    "outros_problemas": [
+      {"descricao": "", "regra": "", "registros": null}
+    ]
+  },
+  "decisoes": [
+    {"problema": "", "decisao": "", "justificativa": ""}
+  ],
+  "atributos_livres": [
+    {"nome": "", "finalidade": "", "regra": "", "utilidade": ""},
+    {"nome": "", "finalidade": "", "regra": "", "utilidade": ""}
+  ],
+  "testes": [
+    {"nome": "T1_quantidade_registros", "descricao": "", "passou": null},
+    {"nome": "T2_identificadores", "descricao": "", "passou": null},
+    {"nome": "T3_quantitativos_preservados", "descricao": "", "passou": null},
+    {"nome": "T4_atributos_originais", "descricao": "", "passou": null},
+    {"nome": "T5_dominio_binarios", "descricao": "", "passou": null},
+    {"nome": "T6_novos_atributos", "descricao": "", "passou": null},
+    {"nome": "", "descricao": "", "passou": null},
+    {"nome": "", "descricao": "", "passou": null}
+  ],
+  "questoes": {
+    "A": [{"uf": "", "ocorrencias": null}],
+    "B": {"limite_minimo": null, "ufs": [{"uf": "", "pct_fatais": null}]},
+    "C": {"pct_fatais_fim_de_semana": null, "pct_fatais_demais_dias": null},
+    "interpretacoes": {"A": "", "B": "", "C": ""}
+  },
+  "auditoria_ia": {
+    "construcao": {"ferramenta": "", "prompt": "", "problema_resolvido": ""},
+    "auditoria": {"prompt": "", "sintese_da_resposta": ""},
+    "decisao": {"sugestao_da_ia": "", "acao": "", "justificativa": ""}
+  }
+}
