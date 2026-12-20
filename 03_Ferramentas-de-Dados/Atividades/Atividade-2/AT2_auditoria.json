@@ -1,0 +1,276 @@
+{
+  "ra": "2687674",
+  "nome": "Cintia Izumi Shinoda",
+  "caracterizacao": {
+    "linhas_brutas": 5025,
+    "linhas_sem_duplicatas": 5000,
+    "colunas": 30,
+    "periodo_inicio": "2026-01-01",
+    "periodo_fim": "2026-10-31",
+    "unidade_de_analise": "Cada linha é uma ocorrência (acidente) registrada pela PRF, identificada por id (único após remover duplicatas idênticas), com os envolvidos agregados em contagens: pessoas, mortos, feridos_leves, feridos_graves, ilesos, ignorados, feridos e veiculos.",
+    "diferencas_base_aula": [
+      "Granularidade: a base das aulas tem 10000 linhas para 8349 ocorrências (uma linha por envolvido, chave pesid; até 9 linhas por id). A AT2 tem uma linha por ocorrência (id único após remover duplicatas).",
+      "Colunas: aula 35 × AT2 30. Só na aula (atributos da pessoa e do veículo): ano_fabricacao_veiculo, estado_fisico, id_veiculo, idade, marca, pesid, sexo, tipo_envolvido, tipo_veiculo. Só na AT2 (contagens agregadas): feridos, ignorados, pessoas, veiculos.",
+      "Período: aula de 2026-01-01 a 2026-05-31; AT2 de 2026-01-01 a 2026-10-31."
+    ]
+  },
+  "diagnostico": {
+    "duplicatas": 25,
+    "ausentes_por_coluna": {
+      "classificacao_acidente": 1,
+      "delegacia": 2,
+      "uop": 2
+    },
+    "coordenadas_formato_invalido": 40,
+    "coordenadas_fora_do_brasil": 15,
+    "horario_invalido": 5,
+    "veiculos_invalido": 10,
+    "feridos_inconsistente": 20,
+    "pessoas_inconsistente": 248,
+    "classificacao_mortos_inconsistente": 11,
+    "outros_problemas": [
+      {
+        "descricao": "id gravado em notação científica (o pandas lê a coluna id como float64)",
+        "regra": "id (lido como texto) não casa com a regex ^\\d+$",
+        "registros": 1
+      },
+      {
+        "descricao": "classificacao_acidente com grafia fora do padrão (caixa e acentuação)",
+        "regra": "valor não ausente diferente da grafia oficial após normalização",
+        "registros": 12
+      },
+      {
+        "descricao": "Latitude e longitude aparentemente trocadas",
+        "regra": "fora do Brasil, mas lat em [-74,-34] e lon em [-34,6] (caberia no Brasil se invertida)",
+        "registros": 10
+      },
+      {
+        "descricao": "Coordenadas zeradas (0,0), provável valor de preenchimento",
+        "regra": "latitude == 0 e longitude == 0",
+        "registros": 5
+      },
+      {
+        "descricao": "Coordenada sem casas decimais (precisão degradada, ~100 km)",
+        "regra": "latitude ou longitude sem separador decimal, excluindo 0,0",
+        "registros": 4
+      }
+    ]
+  },
+  "decisoes": [
+    {
+      "problema": "25 duplicatas idênticas",
+      "decisao": "remover",
+      "justificativa": "Única remoção autorizada; a repetição em todas as colunas não traz informação nova e infla as contagens"
+    },
+    {
+      "problema": "40 coordenadas com ponto como separador",
+      "decisao": "converter",
+      "justificativa": "Transformação autorizada; a função aceita vírgula e ponto, e os testes T4 e T7 confirmam valores corretos e nenhum NaN"
+    },
+    {
+      "problema": "15 coordenadas fora do Brasil (10 invertidas, 5 zeradas)",
+      "decisao": "manter e sinalizar",
+      "justificativa": "Corrigir é proibido; inverter lat/lon seria um palpite. Ficam marcadas em qtd_alertas_qualidade"
+    },
+    {
+      "problema": "5 horários inválidos",
+      "decisao": "manter",
+      "justificativa": "O horario original é preservado como evidência; o atributo hora fica vazio nesses casos, como manda a regra"
+    },
+    {
+      "problema": "10 ocorrências com veiculos < 1",
+      "decisao": "manter e sinalizar",
+      "justificativa": "Não há como saber o valor correto; a linha segue na base e conta em qtd_alertas_qualidade"
+    },
+    {
+      "problema": "20 casos com feridos ≠ leves + graves",
+      "decisao": "manter",
+      "justificativa": "Os atributos derivados usam os componentes (leves e graves), não a coluna feridos, conforme a regra"
+    },
+    {
+      "problema": "248 casos com pessoas ≠ soma das categorias",
+      "decisao": "sinalizar",
+      "justificativa": "Registrado no atributo obrigatório inconsistencia_pessoas, sem alterar nenhuma contagem"
+    },
+    {
+      "problema": "12 grafias fora do padrão em classificacao_acidente",
+      "decisao": "padronizar",
+      "justificativa": "Transformação autorizada; só caixa, acento e espaços mudam, a categoria não (teste T8); o ausente continua ausente"
+    },
+    {
+      "problema": "11 casos de classificação incoerente com mortos",
+      "decisao": "manter",
+      "justificativa": "A classificação não pode ser trocada; acidente_fatal e nivel_gravidade usam a contagem de mortos"
+    },
+    {
+      "problema": "90 registros com regional de outra UF (65 são GO/SPRF-DF)",
+      "decisao": "manter",
+      "justificativa": "Investigado: reflete a jurisdição das superintendências, não erro de dado"
+    },
+    {
+      "problema": "1 id em notação científica (8e+05)",
+      "decisao": "manter",
+      "justificativa": "Valor preservado (800000). Ressalva: o id real pode ter perdido precisão na gravação, então não é confiável para cruzar com outras bases"
+    },
+    {
+      "problema": "id lido como float64 (por causa do 8e+05); no CSV sairia como 742921,0",
+      "decisao": "converter o tipo para inteiro (Int64), sem alterar valores",
+      "justificativa": "Decisão própria, fora das 3 transformações e registrada como tal: o valor é idêntico (T2 e T9 conferem); a alternativa sugerida pela IA, fazer o cast só na exportação, é inviável porque a célula final é bloqueada"
+    }
+  ],
+  "atributos_livres": [
+    {
+      "nome": "faixa_horaria",
+      "finalidade": "Agrupar a hora em turnos para comparar risco entre períodos do dia",
+      "regra": "hora 0-5 madrugada, 6-11 manha, 12-17 tarde, 18-23 noite; vazio quando hora é vazia (horário inválido)",
+      "utilidade": "Variável categórica de baixa cardinalidade para one-hot em modelos de gravidade; reduz o ruído de 24 horas isoladas"
+    },
+    {
+      "nome": "qtd_alertas_qualidade",
+      "finalidade": "Medir quantos problemas do diagnóstico cada ocorrência acumula",
+      "regra": "soma de 6 indicadores por linha: coordenada fora do Brasil, horário inválido, veiculos < 1, feridos inconsistente, pessoas inconsistente, classificação × mortos inconsistente",
+      "utilidade": "Filtrar ou ponderar registros no treino de modelos de IA (ex.: treinar só com 0 alertas) e priorizar revisão manual"
+    }
+  ],
+  "testes": [
+    {
+      "nome": "T1_quantidade_registros",
+      "descricao": "mesmo nº de linhas da base sem duplicatas, e removidas exatamente as duplicatas",
+      "passou": true
+    },
+    {
+      "nome": "T2_identificadores",
+      "descricao": "conjunto de ids idêntico ao da base sem duplicatas, e id único",
+      "passou": true
+    },
+    {
+      "nome": "T3_quantitativos_preservados",
+      "descricao": "as 8 colunas quantitativas idênticas às originais, linha a linha, e sem ausentes",
+      "passou": true
+    },
+    {
+      "nome": "T4_atributos_originais",
+      "descricao": "colunas não transformadas idênticas; id com o mesmo valor; ausente da classificação preservado; coordenadas conferidas contra valores esperados escritos à mão",
+      "passou": true
+    },
+    {
+      "nome": "T5_dominio_binarios",
+      "descricao": "binárias só com 0 e 1; fim_de_semana conferido contra a coluna original dia_semana",
+      "passou": true
+    },
+    {
+      "nome": "T6_novos_atributos",
+      "descricao": "cada atributo conferido linha a linha por um caminho independente (texto da data e do horário, soma exata, regra do nível reescrita)",
+      "passou": true
+    },
+    {
+      "nome": "T7_coordenadas_sem_perda_e_sem_correcao",
+      "descricao": "sem NaN, dentro da faixa física e exatamente os mesmos registros fora do Brasil do diagnóstico",
+      "passou": true
+    },
+    {
+      "nome": "T8_classificacao_sem_troca_de_categoria",
+      "descricao": "só as 3 grafias oficiais; ignorando acento, caixa e espaços, cada linha mantém a categoria original",
+      "passou": true
+    },
+    {
+      "nome": "T9_exportacao_csv_ida_e_volta",
+      "descricao": "CSV no formato da entrega relido sem perder linhas, colunas, coordenadas, ids nem vazios",
+      "passou": true
+    }
+  ],
+  "questoes": {
+    "A": [
+      {
+        "uf": "MG",
+        "ocorrencias": 656
+      },
+      {
+        "uf": "SC",
+        "ocorrencias": 573
+      },
+      {
+        "uf": "PR",
+        "ocorrencias": 533
+      },
+      {
+        "uf": "RJ",
+        "ocorrencias": 450
+      },
+      {
+        "uf": "RS",
+        "ocorrencias": 310
+      },
+      {
+        "uf": "SP",
+        "ocorrencias": 306
+      },
+      {
+        "uf": "BA",
+        "ocorrencias": 289
+      },
+      {
+        "uf": "GO",
+        "ocorrencias": 235
+      },
+      {
+        "uf": "PE",
+        "ocorrencias": 221
+      },
+      {
+        "uf": "MT",
+        "ocorrencias": 176
+      }
+    ],
+    "B": {
+      "limite_minimo": 250,
+      "ufs": [
+        {
+          "uf": "BA",
+          "pct_fatais": 11.07
+        },
+        {
+          "uf": "MG",
+          "pct_fatais": 6.71
+        },
+        {
+          "uf": "PR",
+          "pct_fatais": 6.0
+        },
+        {
+          "uf": "RS",
+          "pct_fatais": 5.81
+        },
+        {
+          "uf": "RJ",
+          "pct_fatais": 4.89
+        }
+      ]
+    },
+    "C": {
+      "pct_fatais_fim_de_semana": 8.1,
+      "pct_fatais_demais_dias": 6.79
+    },
+    "interpretacoes": {
+      "A": "MG (656), SC (573) e PR (533) lideram em quantidade de ocorrências. Isso mede volume (exposição: malha federal e tráfego), não risco.",
+      "B": "Entre UFs com pelo menos 250 ocorrências, BA tem a maior proporção de fatais (11.07%), embora seja só a 7ª em volume; MG, 1ª em volume, tem 6.71%. Volume e risco geram rankings diferentes.",
+      "C": "Fins de semana têm proporção de fatais maior (8.10%) que os demais dias (6.79%), e também mais ocorrências por dia. É uma comparação descritiva, sem teste estatístico: não prova causa."
+    }
+  },
+  "auditoria_ia": {
+    "construcao": {
+      "ferramenta": "Claude (Anthropic), Modelo: Opus 5.5 - Esforço Médio",
+      "prompt": "Tenho um DataFrame pandas com as colunas latitude e longitude como texto. O arquivo usa vírgula como separador decimal, mas alguns registros usam ponto e outros não têm casa decimal. Preciso converter para float sem perder nenhum registro, sem corrigir valores fora do Brasil e contando quantos usam ponto. Não posso usar dropna nem alterar outras colunas. Escreva a função e um teste que prove que nenhuma coordenada virou NaN.",
+      "problema_resolvido": "Conversão de coordenadas com separador decimal misto (vírgula, ponto e sem decimal), não demonstrada em aula. A IA propôs validação por regex com errors='raise' para nunca gerar NaN em silêncio. No notebook mantive a conversão por troca de vírgula e garanti a mesma propriedade por teste: T7 (nenhum NaN, faixa física) e T4 (valores esperados)."
+    },
+    "auditoria": {
+      "prompt": "Revise criticamente o meu pipeline: [código das Partes 3 e 4]. Aponte (1) qualquer alteração de valor original fora das 3 transformações autorizadas, (2) testes que passariam mesmo com a preparação errada e (3) riscos no CSV exportado com sep=';' e decimal=','.",
+      "sintese_da_resposta": "A IA apontou: (1) o cast do id para Int64 como possível 4ª transformação; (2) testes circulares: T4 comparava a conversão com ela mesma, T6 tinha uma tautologia (nível 3 ⇔ fatal, ambos de mortos > 0) e T5/T7 checavam domínio ou contagem em vez de posição; o harness só capturava AssertionError; (3) no CSV, mudança de tipos na releitura (km, hora), encoding sem BOM para o Excel e sugestão de exportar também em Parquet."
+    },
+    "decisao": {
+      "sugestao_da_ia": "Reescrever T4, T6 e T7 com valores esperados independentes e comparar máscaras linha a linha em vez de contagens",
+      "acao": "aceitou com modificação",
+      "justificativa": "Medi antes de aceitar (Parte 4b): apliquei 12 estragos propositais ao df_preparado e a versão antiga dos testes deixou passar 3 (fim_de_semana zerado, total_vitimas = mortos, nível 2 rebaixado a 1); a versão atual deixa passar 0. Modifiquei a sugestão: em vez de dados sintéticos, usei coordenadas copiadas do CSV real e fontes independentes (dia_semana, texto de data e horário). Rejeitei encoding utf-8-sig e Parquet (célula de exportação bloqueada e formato não pedido) e o risco de zeros à esquerda em uop (verifiquei: nenhum caso)."
+    }
+  }
+}
